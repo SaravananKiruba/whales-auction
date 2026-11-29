@@ -9,6 +9,7 @@ type Purchase = {
   purchasedAt: string;
   team: { teamName: string };
   player: {
+    playerNumber: number;
     playerName: string;
     category: string;
   };
@@ -16,17 +17,60 @@ type Purchase = {
 
 export default function History() {
   const [data, setData] = useState<Purchase[]>([]);
+  const [loadingId, setLoadingId] = useState<number | null>(null);
+  const [message, setMessage] = useState("");
 
   async function load() {
     const res = await fetch("/api/auction/history", {
       cache: "no-store",
     });
-    if (res.ok) setData(await res.json());
+
+    if (res.ok) {
+      setData(await res.json());
+    }
   }
 
   useEffect(() => {
     load();
   }, []);
+
+  async function undoPurchase(item: Purchase) {
+    const confirmed = window.confirm(
+      `Undo ${item.player.playerName} purchased by ${item.team.teamName} for ${item.purchasePoints} points?`
+    );
+
+    if (!confirmed) return;
+
+    setLoadingId(item.id);
+    setMessage("");
+
+    try {
+      const res = await fetch("/api/auction/undo", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          purchaseId: item.id,
+        }),
+      });
+
+      const result = await res.json();
+
+      if (!res.ok) {
+        throw new Error(result.message || "Undo failed");
+      }
+
+      setMessage("Purchase successfully reversed.");
+      await load();
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Something went wrong"
+      );
+    } finally {
+      setLoadingId(null);
+    }
+  }
 
   return (
     <main className="min-h-screen bg-slate-950 text-white p-6">
@@ -38,27 +82,56 @@ export default function History() {
         Whales Season 13 - Completed Purchases
       </p>
 
+      {message && (
+        <p className="mt-4 rounded-lg bg-slate-800 p-3 text-sm">
+          {message}
+        </p>
+      )}
+
       <div className="mt-8 overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-slate-800">
+              <th className="p-3">S.No</th>
               <th className="p-3">Player</th>
               <th className="p-3">Category</th>
               <th className="p-3">Winning Team</th>
               <th className="p-3">Points</th>
+              <th className="p-3">Action</th>
             </tr>
           </thead>
+
           <tbody>
             {data.map((item) => (
               <tr key={item.id} className="border-b border-slate-800">
+                <td className="p-3">{item.player.playerNumber}</td>
                 <td className="p-3">{item.player.playerName}</td>
                 <td className="p-3">{item.player.category}</td>
                 <td className="p-3">{item.team.teamName}</td>
+
                 <td className="p-3 text-yellow-400 font-bold">
                   {item.purchasePoints}
                 </td>
+
+                <td className="p-3">
+                  <button
+                    onClick={() => undoPurchase(item)}
+                    disabled={loadingId !== null}
+                    className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold hover:bg-red-700 disabled:opacity-50"
+                  >
+                    {loadingId === item.id ? "Undoing..." : "Undo"}
+                  </button>
+                </td>
               </tr>
             ))}
+
+            {data.length === 0 && (
+              <tr>
+                <td colSpan={6} className="p-6 text-center text-slate-400">
+                  No purchases yet.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
