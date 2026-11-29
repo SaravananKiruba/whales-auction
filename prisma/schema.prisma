@@ -1,0 +1,70 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum PlayerCategory {
+  DIAMOND
+  GOLD
+  SILVER
+  COPPER
+}
+
+enum PlayerStatus {
+  AVAILABLE
+  SOLD
+  UNSOLD
+}
+
+model Team {
+  id             Int        @id @default(autoincrement())
+  teamName       String     @unique
+  captainName    String
+  iconPlayerName String
+  initialPurse   Int        @default(30)
+  purchases      Purchase[]
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+}
+
+model Player {
+  id          Int            @id @default(autoincrement())
+  playerNumber Int           @unique
+  playerName  String
+  category    PlayerCategory
+  status      PlayerStatus   @default(AVAILABLE)
+  purchase    Purchase?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+model Purchase {
+  id             Int      @id @default(autoincrement())
+  teamId         Int
+  playerId       Int      @unique
+  purchasePoints Int
+  purchasedAt    DateTime @default(now())
+
+  team   Team   @relation(fields: [teamId], references: [id])
+  player Player @relation(fields: [playerId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+enum AuctionStatus {
+  NOT_STARTED
+  LIVE
+  COMPLETED
+}
+
+model AuctionState {
+  id              Int           @id @default(1)
+  currentPlayerId Int?
+  auctionStatus   AuctionStatus @default(NOT_STARTED)
+  updatedAt       DateTime      @updatedAt
+}
