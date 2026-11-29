@@ -1,16 +1,24 @@
-
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isAdminAuthenticated } from "@/lib/admin-auth";
 
 export async function POST(request: Request) {
   try {
+    const authenticated = await isAdminAuthenticated();
+
+    if (!authenticated) {
+      return NextResponse.json(
+        { message: "Unauthorized. Admin login required." },
+        { status: 401 },
+      );
+    }
     const body = await request.json();
     const purchaseId = Number(body.purchaseId);
 
     if (!Number.isInteger(purchaseId) || purchaseId <= 0) {
       return NextResponse.json(
         { message: "Invalid purchase ID" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -55,11 +63,9 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         message:
-          error instanceof Error
-            ? error.message
-            : "Unable to reverse purchase",
+          error instanceof Error ? error.message : "Unable to reverse purchase",
       },
-      { status: 400 }
+      { status: 400 },
     );
   }
 }

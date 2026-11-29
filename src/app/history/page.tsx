@@ -19,6 +19,8 @@ export default function History() {
   const [data, setData] = useState<Purchase[]>([]);
   const [loadingId, setLoadingId] = useState<number | null>(null);
   const [message, setMessage] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
 
   async function load() {
     const res = await fetch("/api/auction/history", {
@@ -31,10 +33,28 @@ export default function History() {
   }
 
   useEffect(() => {
-    load();
+    async function initialize() {
+      try {
+        const [authResponse] = await Promise.all([
+          fetch("/api/admin/me", { cache: "no-store" }),
+          load(),
+        ]);
+
+        const authData = await authResponse.json();
+        setIsAdmin(authData.authenticated === true);
+      } catch {
+        setIsAdmin(false);
+      } finally {
+        setAuthChecked(true);
+      }
+    }
+
+    initialize();
   }, []);
 
   async function undoPurchase(item: Purchase) {
+    if (!isAdmin) return;
+
     const confirmed = window.confirm(
       `Undo ${item.player.playerName} purchased by ${item.team.teamName} for ${item.purchasePoints} points?`
     );
@@ -97,7 +117,10 @@ export default function History() {
               <th className="p-3">Category</th>
               <th className="p-3">Winning Team</th>
               <th className="p-3">Points</th>
-              <th className="p-3">Action</th>
+
+              {authChecked && isAdmin && (
+                <th className="p-3">Action</th>
+              )}
             </tr>
           </thead>
 
@@ -113,21 +136,26 @@ export default function History() {
                   {item.purchasePoints}
                 </td>
 
-                <td className="p-3">
-                  <button
-                    onClick={() => undoPurchase(item)}
-                    disabled={loadingId !== null}
-                    className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold hover:bg-red-700 disabled:opacity-50"
-                  >
-                    {loadingId === item.id ? "Undoing..." : "Undo"}
-                  </button>
-                </td>
+                {authChecked && isAdmin && (
+                  <td className="p-3">
+                    <button
+                      onClick={() => undoPurchase(item)}
+                      disabled={loadingId !== null}
+                      className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold hover:bg-red-700 disabled:opacity-50"
+                    >
+                      {loadingId === item.id ? "Undoing..." : "Undo"}
+                    </button>
+                  </td>
+                )}
               </tr>
             ))}
 
             {data.length === 0 && (
               <tr>
-                <td colSpan={6} className="p-6 text-center text-slate-400">
+                <td
+                  colSpan={authChecked && isAdmin ? 6 : 5}
+                  className="p-6 text-center text-slate-400"
+                >
                   No purchases yet.
                 </td>
               </tr>

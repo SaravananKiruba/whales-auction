@@ -1,9 +1,17 @@
-
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isAdminAuthenticated } from "@/lib/admin-auth";
 
 export async function POST() {
   try {
+    const authenticated = await isAdminAuthenticated();
+
+    if (!authenticated) {
+      return NextResponse.json(
+        { message: "Unauthorized. Admin login required." },
+        { status: 401 },
+      );
+    }
     await prisma.$transaction(async (tx) => {
       // Delete all auction purchases
       await tx.purchase.deleteMany();
@@ -44,7 +52,7 @@ export async function POST() {
   } catch {
     return NextResponse.json(
       { message: "Unable to reset auction" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

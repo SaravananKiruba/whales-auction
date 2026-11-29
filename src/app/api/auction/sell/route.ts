@@ -1,9 +1,17 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isAdminAuthenticated } from "@/lib/admin-auth";
 
 export async function POST(request: NextRequest) {
   try {
+    const authenticated = await isAdminAuthenticated();
+
+    if (!authenticated) {
+      return NextResponse.json(
+        { message: "Unauthorized. Admin login required." },
+        { status: 401 },
+      );
+    }
     const body = await request.json();
 
     const teamId = Number(body.teamId);
@@ -18,7 +26,7 @@ export async function POST(request: NextRequest) {
     ) {
       return NextResponse.json(
         { error: "Invalid purchase details" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -47,7 +55,7 @@ export async function POST(request: NextRequest) {
 
         const spent = team.purchases.reduce(
           (sum, purchase) => sum + purchase.purchasePoints,
-          0
+          0,
         );
 
         const remaining = team.initialPurse - spent;
@@ -87,7 +95,7 @@ export async function POST(request: NextRequest) {
       },
       {
         isolationLevel: "Serializable",
-      }
+      },
     );
 
     return NextResponse.json({
@@ -99,11 +107,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          error instanceof Error
-            ? error.message
-            : "Auction purchase failed",
+          error instanceof Error ? error.message : "Auction purchase failed",
       },
-      { status: 400 }
+      { status: 400 },
     );
   }
 }

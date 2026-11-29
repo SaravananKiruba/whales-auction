@@ -45,12 +45,12 @@ export default function Home() {
 
       <p className="text-slate-400 mt-2">Live Player Auction Dashboard</p>
       <div className="flex gap-3 my-5">
-        <a
-          href="/admin"
-          className="bg-yellow-500 text-black p-3 rounded-lg font-bold"
-        >
-          Auction Control
-        </a>
+        
+        
+        
+        
+        
+        
 
         <a href="/history" className="bg-slate-700 p-3 rounded-lg">
           Auction History
