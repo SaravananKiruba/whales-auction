@@ -78,7 +78,7 @@ export default function AdminLogin() {
       <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-8 shadow-xl">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-extrabold text-yellow-400">
-            WHALES SEASON 13
+            WHALES AUCTION
           </h1>
 
           <p className="mt-3 text-slate-400">

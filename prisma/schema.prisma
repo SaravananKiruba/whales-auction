@@ -21,50 +21,94 @@ enum PlayerStatus {
   UNSOLD
 }
 
-model Team {
-  id             Int        @id @default(autoincrement())
-  teamName       String     @unique
-  captainName    String
-  iconPlayerName String
-  initialPurse   Int        @default(30)
-  purchases      Purchase[]
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
-}
-
-model Player {
-  id          Int            @id @default(autoincrement())
-  playerNumber Int           @unique
-  playerName  String
-  category    PlayerCategory
-  status      PlayerStatus   @default(AVAILABLE)
-  purchase    Purchase?
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
-}
-
-model Purchase {
-  id             Int      @id @default(autoincrement())
-  teamId         Int
-  playerId       Int      @unique
-  purchasePoints Int
-  purchasedAt    DateTime @default(now())
-
-  team   Team   @relation(fields: [teamId], references: [id])
-  player Player @relation(fields: [playerId], references: [id])
-
-  createdAt DateTime @default(now())
-}
-
 enum AuctionStatus {
   NOT_STARTED
   LIVE
   COMPLETED
 }
 
-model AuctionState {
-  id              Int           @id @default(1)
+// ---------------------------------------------------------------------------
+// Season-scoped auction tables.
+//
+// Every season from Season 13 onwards lives in this single table family and is
+// isolated by the `season` column. The newest season is editable and every
+// older season is a permanent read-only archive. The original legacy
+// Team / Player / Purchase / AuctionState tables were migrated into these
+// tables and then dropped.
+// ---------------------------------------------------------------------------
+
+model SeasonTeam {
+  id             Int      @id @default(autoincrement())
+  season         Int
+  teamName       String
+  captainName    String
+  iconPlayerName String
+  initialPurse   Int      @default(30)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  bids      SeasonBid[]
+  purchases SeasonPurchase[]
+
+  @@unique([season, teamName])
+  @@index([season])
+}
+
+model SeasonPlayer {
+  id           Int            @id @default(autoincrement())
+  season       Int
+  playerNumber Int
+  playerName   String
+  category     PlayerCategory
+  status       PlayerStatus   @default(AVAILABLE)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  bids     SeasonBid[]
+  purchase SeasonPurchase?
+
+  @@unique([season, playerNumber])
+  @@index([season, status])
+}
+
+model SeasonBid {
+  id        Int      @id @default(autoincrement())
+  season    Int
+  playerId  Int
+  teamId    Int
+  amount    Int
+  sequence  Int
+  isWinning Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  player SeasonPlayer @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  team   SeasonTeam   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([season, playerId, sequence])
+  @@index([season, playerId])
+}
+
+model SeasonPurchase {
+  id             Int      @id @default(autoincrement())
+  season         Int
+  teamId         Int
+  playerId       Int      @unique
+  purchasePoints Int
+  purchasedAt    DateTime @default(now())
+  createdAt      DateTime @default(now())
+
+  team   SeasonTeam   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  player SeasonPlayer @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@index([season, teamId])
+}
+
+model SeasonAuctionState {
+  id              Int           @id @default(autoincrement())
+  season          Int           @unique
   currentPlayerId Int?
   auctionStatus   AuctionStatus @default(NOT_STARTED)
   updatedAt       DateTime      @updatedAt
+
+  @@index([season])
 }
