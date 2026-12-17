@@ -4,6 +4,13 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
+/** Where to land after signing in, e.g. /admin/login?next=/admin/bidding */
+function nextPath() {
+  if (typeof window === "undefined") return "/admin";
+  const raw = new URLSearchParams(window.location.search).get("next");
+  return raw && raw.startsWith("/") ? raw : "/admin";
+}
+
 export default function AdminLogin() {
   const router = useRouter();
 
@@ -22,7 +29,7 @@ export default function AdminLogin() {
         const data = await response.json();
 
         if (data.authenticated) {
-          router.replace("/admin");
+          router.replace(nextPath());
           return;
         }
       } catch {
@@ -56,7 +63,7 @@ export default function AdminLogin() {
         return;
       }
 
-      router.replace("/admin");
+      router.replace(nextPath());
       router.refresh();
     } catch {
       setMessage("Unable to connect to server");
